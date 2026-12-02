@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Zuukuka — Student Alarm</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#121212" id="theme-meta" />
+</head>
+<body>
+
+  <!-- FIRST-TIME SETUP OVERLAY -->
+  <div id="setup-modal" class="overlay hidden">
+    <div class="modal-card">
+      <div class="logo-circle">⏰</div>
+      <h2>Welcome to Zuukuka</h2>
+      <p class="muted">Enter your Wake-Up Username. You will type this exact name to turn off your alarm when it rings.</p>
+      <input type="text" id="initial-username" class="text-input" placeholder="e.g. Peter" autocomplete="off" />
+      
+      <div class="notif-box">
+        <p class="small-text">Allow 7:00 PM daily reminder if no alarm is set?</p>
+        <button type="button" id="allow-notif-btn" class="btn-secondary">Allow Notifications</button>
+      </div>
+
+      <button type="button" id="save-setup-btn" class="btn-primary">Start Using Zuukuka</button>
+    </div>
+  </div>
+
+  <!-- RINGING ALARM LOCK OVERLAY -->
+  <div id="ringing-overlay" class="overlay hidden">
+    <div class="ringing-card">
+      <span class="badge">ALARM RINGING</span>
+      <h1 id="ringing-time">06:30 AM</h1>
+      <p id="ringing-label" class="ringing-note">Morning Study</p>
+      
+      <div class="dismiss-box">
+        <label for="dismiss-input">Type <strong id="required-name-hint">your name</strong> to stop:</label>
+        <input type="text" id="dismiss-input" class="text-input" placeholder="Type username here..." autocomplete="off" />
+        <p id="dismiss-error" class="error-text hidden">Incorrect name. Keep typing!</p>
+        <button type="button" id="dismiss-btn" class="btn-danger">Stop Alarm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP APP BAR -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="app-brand">
+        <span class="brand-icon">⏰</span>
+        <h1>Zuukuka</h1>
+      </div>
+      <span id="greeting-text" class="greeting-subtitle">Hello, Student</span>
+    </div>
+    <div class="header-right">
+      <span id="live-clock" class="live-clock">00:00:00 AM</span>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="app-content">
+
+    <!-- TAB 1: ALARM -->
+    <section id="tab-alarm" class="tab-panel active">
+      <div class="card picker-card">
+        <div class="wheel-wrapper">
+          <div class="wheel-column">
+            <span class="wheel-label">Hour</span>
+            <select id="pick-hour" class="time-wheel"></select>
+          </div>
+          <span class="colon">:</span>
+          <div class="wheel-column">
+            <span class="wheel-label">Min</span>
+            <select id="pick-minute" class="time-wheel"></select>
+          </div>
+          <div class="wheel-column">
+            <span class="wheel-label">Period</span>
+            <select id="pick-ampm" class="time-wheel">
+              <option value="AM">AM</option>
+              <option value="PM">PM</option>
+            </select>
+          </div>
+        </div>
+
+        <input type="text" id="alarm-label-input" class="text-input" placeholder="Alarm label (e.g. Morning Lecture)" />
+
+        <div class="frequency-row">
+          <button type="button" class="freq-chip active" data-freq="once">Once</button>
+          <button type="button" class="freq-chip" data-freq="always">Always</button>
+          <button type="button" class="freq-chip" data-freq="custom">Select Days</button>
+        </div>
+
+        <div class="days-row hidden" id="days-selector-row">
+          <button type="button" class="day-chip" data-day="1">M</button>
+          <button type="button" class="day-chip" data-day="2">T</button>
+          <button type="button" class="day-chip" data-day="3">W</button>
+          <button type="button" class="day-chip" data-day="4">T</button>
+          <button type="button" class="day-chip" data-day="5">F</button>
+          <button type="button" class="day-chip" data-day="6">S</button>
+          <button type="button" class="day-chip" data-day="0">S</button>
+        </div>
+
+        <div class="sound-row">
+          <select id="sound-select" class="select-input">
+            <option value="default">Default Classic Beep</option>
+            <option value="gentle">Gentle Study Chime</option>
+            <option value="pulse">Urgent Exam Pulse</option>
+            <option value="custom">Choose Audio from File...</option>
+          </select>
+          <button type="button" id="preview-sound-btn" class="btn-icon" title="Preview Sound">▶</button>
+        </div>
+
+        <input type="file" id="custom-audio-input" accept="audio/*" class="hidden" />
+        <p id="custom-audio-name" class="small-text muted hidden"></p>
+
+        <button type="button" id="add-alarm-btn" class="btn-primary">Save Alarm</button>
+      </div>
+
+      <h3 class="section-title">Your Alarms</h3>
+      <div id="alarms-list" class="alarms-list">
+        <p class="empty-state">No alarms set yet.</p>
+      </div>
+    </section>
+
+    <!-- TAB 2: STUDY TIMER (STOPWATCH + LAPS) -->
+    <section id="tab-study" class="tab-panel">
+      <div class="card stopwatch-card">
+        <p class="muted small-text">STUDY SESSION TIMER</p>
+        <div id="stopwatch-display" class="stopwatch-time">00:00:00<span class="ms">.00</span></div>
+        
+        <div class="stopwatch-controls">
+          <button type="button" id="sw-lap-btn" class="btn-secondary" disabled>Lap</button>
+          <button type="button" id="sw-start-btn" class="btn-primary">Start</button>
+          <button type="button" id="sw-reset-btn" class="btn-secondary" disabled>Reset</button>
+        </div>
+      </div>
+
+      <h3 class="section-title">Session Laps</h3>
+      <div id="laps-list" class="laps-list">
+        <p class="empty-state">Press Start to begin tracking your study session.</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card settings-card">
+        <h3>Wake-Up Username</h3>
+        <p class="muted small-text">You must type this name to dismiss any ringing alarm.</p>
+        <div class="inline-form">
+          <input type="text" id="update-username-input" class="text-input" placeholder="Your username" />
+          <button type="button" id="update-username-btn" class="btn-primary">Update</button>
+        </div>
+        <p id="username-feedback" class="small-text success-text hidden">Username updated!</p>
+      </div>
+
+      <div class="card settings-card">
+        <div class="setting-row">
+          <div>
+            <h3>Appearance</h3>
+            <p class="muted small-text">Switch between Light and Dark mode</p>
+          </div>
+          <button type="button" id="theme-toggle-btn" class="btn-secondary">Light Mode</button>
+        </div>
+      </div>
+
+      <div class="card settings-card">
+        <div class="setting-row">
+          <div>
+            <h3>7:00 PM Reminder</h3>
+            <p class="muted small-text" id="notif-status-text">Alerts you at 7:00 PM if no alarm is set</p>
+          </div>
+          <button type="button" id="settings-notif-btn" class="btn-secondary">Enable</button>
+        </div>
+      </div>
+
+      <div class="card settings-card">
+        <div class="setting-row">
+          <div>
+            <h3>Test Alarm</h3>
+            <p class="muted small-text">Preview the wake-up screen and sound</p>
+          </div>
+          <button type="button" id="test-alarm-btn" class="btn-secondary">Test Now</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" data-target="tab-alarm">
+      <span class="nav-icon">⏰</span>
+      <span>Alarm</span>
+    </button>
+    <button type="button" class="nav-item" data-target="tab-study">
+      <span class="nav-icon">⏱️</span>
+      <span>Study</span>
+    </button>
+    <button type="button" class="nav-item" data-target="tab-settings">
+      <span class="nav-icon">⚙️</span>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <script src="script.js"></script>
+</body>
+</html>
